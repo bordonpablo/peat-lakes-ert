@@ -1,0 +1,631 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>GeoViewer · ERT profiles in 3D</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #1d2733; --muted: #6a7686;
+    --line: #dde1e7; --accent: #2166ac;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  #app { display: grid; grid-template-columns: 290px 1fr; height: 100%; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 18px; margin: 0; }
+  h1 small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+  select, button { font: inherit; }
+  select { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 3px 11px; cursor: pointer; min-width: 38px; text-align: center; }
+  .chip:hover { border-color: var(--accent); }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .row label { flex: 0 0 96px; color: var(--muted); font-size: 13px; }
+  .row input[type=range] { flex: 1; min-width: 0; }
+  .row output { flex: 0 0 34px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .check { display: flex; gap: 8px; align-items: center; margin: 4px 0; cursor: pointer; }
+  .legend { display: grid; gap: 2px; }
+  .legend div { display: flex; align-items: center; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .legend i { width: 22px; height: 12px; border: 1px solid rgba(0,0,0,.25); display: inline-block; }
+  #info { border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 13px; display: none; }
+  #info img { width: 100%; border-radius: 4px; border: 1px solid var(--line); margin-top: 8px; cursor: zoom-in; }
+  #info b { font-size: 15px; }
+  #info .meta { color: var(--muted); }
+  main { position: relative; min-width: 0; background: #0d1620; }
+  canvas { display: block; width: 100%; height: 100%; outline: none; }
+  .tag { position: absolute; transform: translate(-50%, -100%); background: rgba(255,255,255,.92); color: #1d2733; border-radius: 999px; font-size: 11px; font-weight: 600; padding: 1px 7px; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .tag.on { background: var(--accent); color: #fff; }
+  #tip { position: absolute; pointer-events: none; background: rgba(15,22,32,.92); color: #fff; padding: 6px 9px; border-radius: 6px; font-size: 12px; display: none; white-space: nowrap; }
+  #tip i { display: inline-block; width: 10px; height: 10px; border: 1px solid rgba(255,255,255,.6); margin-right: 5px; vertical-align: -1px; }
+  #hint { position: absolute; left: 12px; bottom: 10px; color: rgba(255,255,255,.75); font-size: 12px; pointer-events: none; }
+  #credit { position: absolute; right: 8px; bottom: 6px; color: rgba(255,255,255,.7); font-size: 10px; pointer-events: none; }
+  #compass { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; pointer-events: none; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 15px; background: #0d1620; transition: opacity .4s; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; place-items: center; z-index: 10; cursor: zoom-out; }
+  #lightbox img { max-width: 96vw; max-height: 94vh; background: #fff; }
+  @media (max-width: 760px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
+    aside { order: 2; border-right: 0; border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>GeoViewer<small>ERT profiles in 3D · Cottbus-Brandenburg</small></h1>
+
+    <section>
+      <h2>Site</h2>
+      <select id="zone">
+        <option value="weisseslauch">Weißes Lauch</option>
+        <option value="kleinsee">Kleinsee</option>
+      </select>
+    </section>
+
+    <section>
+      <h2>Profiles <span id="selname" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <div id="info"></div>
+
+    <section>
+      <h2>Display</h2>
+      <div class="chips" id="mode">
+        <button class="chip on" data-m="sections">Sections</button>
+        <button class="chip" data-m="volume">Particles</button>
+        <button class="chip" data-m="both">Both</button>
+      </div>
+      <div id="volctl" style="display:none;margin-top:10px">
+        <div class="chips" id="presets" style="margin-bottom:6px">
+          <button class="chip" data-lo="1" data-hi="4">All</button>
+          <button class="chip" data-lo="1" data-hi="2.06">&lt; 115</button>
+          <button class="chip" data-lo="2.06" data-hi="2.48">115–300</button>
+          <button class="chip" data-lo="2.48" data-hi="4">&gt; 300</button>
+        </div>
+        <div class="row"><label for="vlo">From (Ω·m)</label><input id="vlo" type="range" min="1" max="4" step="0.01" value="1"><output id="vloo">10</output></div>
+        <div class="row"><label for="vhi">To (Ω·m)</label><input id="vhi" type="range" min="1" max="4" step="0.01" value="4"><output id="vhio">10000</output></div>
+        <div class="row"><label for="vden">Density</label><input id="vden" type="range" min="0.05" max="2" step="0.05" value="1.2"><output id="vdeno">1.2</output></div>
+        <div class="row" id="sizerow"><label for="vsize">Particle size</label><input id="vsize" type="range" min="0.2" max="2" step="0.05" value="0.7"><output id="vsizeo">0.7</output></div>
+        <div class="row"><label for="vcut">Cut across</label><input id="vcut" type="range" min="0" max="1" step="0.01" value="1"><output id="vcuto">100%</output></div>
+        <p style="color:var(--muted);font-size:12px;margin:6px 0 0">The volume is a linear interpolation between neighbouring profiles: an estimate, not measured data. It is only filled where two adjacent profiles both have data.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>View</h2>
+      <div class="row"><label for="ve">Vertical exag.</label><input id="ve" type="range" min="1" max="10" step="0.5" value="3"><output id="veo">3×</output></div>
+      <div class="row"><label for="op">Section opacity</label><input id="op" type="range" min="0.2" max="1" step="0.05" value="1"><output id="opo">100%</output></div>
+      <div class="row"><label for="sat">Satellite</label><input id="sat" type="range" min="0" max="1" step="0.05" value="0.45"><output id="sato">45%</output></div>
+      <label class="check"><input type="checkbox" id="labels" checked> Profile labels</label>
+      <label class="check"><input type="checkbox" id="focus" checked> Dim others when one is selected</label>
+      <div class="btns" style="margin-top:8px">
+        <button class="btn" id="vReset">Reset view</button>
+        <button class="btn" id="vTop">Top</button>
+        <button class="btn" id="vAlong">Side (low)</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Resistivity (Ω·m)</h2>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <p style="color:var(--muted);font-size:12px;margin:0">Sections are drawn from the inversion models (Res2DInv .xyz). Hover a section to read the resistivity band. Profile positions: UTM 33N.</p>
+  </aside>
+
+  <main id="stage">
+    <div id="loading">Loading…</div>
+    <div id="tip"></div>
+    <div id="hint">Drag: rotate · Right-drag: pan · Scroll: zoom · Click a section to select</div>
+    <div id="credit">Imagery © Esri, Maxar, Earthstar Geographics</div>
+    <svg id="compass" viewBox="-22 -22 44 44"><g id="needle"><path d="M0,-17 L5,5 L0,1 L-5,5 Z" fill="#fff" stroke="#0d1620" stroke-width="1"/><text y="-19" font-size="9" text-anchor="middle" fill="#fff" font-weight="700" font-family="system-ui">N</text></g></svg>
+  </main>
+</div>
+<div id="lightbox"><img alt=""></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+/* ───────────── UTM 33N <-> WGS84 (Krüger series) ───────────── */
+const A_ = 6378137, F_ = 1 / 298.257223563, N_ = F_ / (2 - F_);
+const AA = A_ / (1 + N_) * (1 + N_ ** 2 / 4 + N_ ** 4 / 64);
+const K0 = 0.9996, E0 = 500000, LON0 = 15 * Math.PI / 180;
+const al = [N_ / 2 - 2 * N_ ** 2 / 3 + 5 * N_ ** 3 / 16, 13 * N_ ** 2 / 48 - 3 * N_ ** 3 / 5, 61 * N_ ** 3 / 240];
+const be = [N_ / 2 - 2 * N_ ** 2 / 3 + 37 * N_ ** 3 / 96, N_ ** 2 / 48 + N_ ** 3 / 15, 17 * N_ ** 3 / 480];
+const de = [2 * N_ - 2 * N_ ** 2 / 3 - 2 * N_ ** 3, 7 * N_ ** 2 / 3 - 8 * N_ ** 3 / 5, 56 * N_ ** 3 / 15];
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+
+function llToUtm(lat, lon) {
+  const p = rad(lat), l = rad(lon) - LON0, s = Math.sqrt(N_) * 2 / (1 + N_);
+  const t = Math.sinh(Math.atanh(Math.sin(p)) - s * Math.atanh(s * Math.sin(p)));
+  const xi = Math.atan2(t, Math.cos(l)), eta = Math.atanh(Math.sin(l) / Math.sqrt(1 + t * t));
+  let E = eta, N = xi;
+  for (let j = 1; j <= 3; j++) {
+    E += al[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta);
+    N += al[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta);
+  }
+  return [E0 + K0 * AA * E, K0 * AA * N];
+}
+function utmToLl(E, N) {
+  const xi = N / (K0 * AA), eta = (E - E0) / (K0 * AA);
+  let xp = xi, ep = eta;
+  for (let j = 1; j <= 3; j++) {
+    xp -= be[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta);
+    ep -= be[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta);
+  }
+  const chi = Math.asin(Math.sin(xp) / Math.cosh(ep));
+  let phi = chi;
+  for (let j = 1; j <= 3; j++) phi += de[j - 1] * Math.sin(2 * j * chi);
+  return [deg(phi), deg(LON0 + Math.atan2(Math.sinh(ep), Math.cos(xp)))];
+}
+
+/* ───────────── Web-mercator tile maths ───────────── */
+const mercX = (lon, z) => (lon + 180) / 360 * 2 ** z;
+const mercY = (lat, z) => (1 - Math.asinh(Math.tan(rad(lat))) / Math.PI) / 2 * 2 ** z;
+const unMercX = (x, z) => x / 2 ** z * 360 - 180;
+const unMercY = (y, z) => deg(Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))));
+const TILE = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+
+/* ───────────── Scene ───────────── */
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d1620);
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 5000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.499;
+const world = new THREE.Group();   // everything zone-specific lives here
+scene.add(world);
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+
+/* ───────────── State ───────────── */
+const $ = id => document.getElementById(id);
+const S = { zone: null, data: null, sections: [], ground: null, groundMat: null, lines: null,
+            selected: null, ve: 3, center: [0, 0], radius: 100, tags: [], vol: null, pts: null, mode: "sections" };
+let legendColors = [];
+
+/* ───────────── Loading a zone ───────────── */
+async function loadZone(key) {
+  $("loading").classList.remove("done"); $("loading").textContent = "Loading…";
+  world.clear(); S.sections = []; S.vol = null; S.pts = null; S.selected = null; S.tags.forEach(t => t.el.remove()); S.tags = [];
+  $("chips").innerHTML = ""; $("info").style.display = "none"; $("selname").textContent = "";
+  const data = await (await fetch(`data/${key}.json`)).json();
+  S.zone = key; S.data = data;
+  location.hash = key;
+  $("zone").value = key;
+  legendColors = data.legend.colors.map(c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
+  buildLegend(data.legend);
+
+  // local origin = centre of all profile points
+  const pts = data.profiles.flatMap(p => p.path);
+  const minE = Math.min(...pts.map(p => p[0])), maxE = Math.max(...pts.map(p => p[0]));
+  const minN = Math.min(...pts.map(p => p[1])), maxN = Math.max(...pts.map(p => p[1]));
+  S.center = [(minE + maxE) / 2, (minN + maxN) / 2];
+  S.radius = Math.max(maxE - minE, maxN - minN) / 2 + 40;
+  S.bbox = [minE, minN, maxE, maxN];
+  const toScene = (E, N) => new THREE.Vector3(E - S.center[0], 0, -(N - S.center[1]));
+
+  await Promise.all([ buildGround(toScene), buildSections(data, toScene), buildVolume() ]);
+  buildChips(); buildTags();
+  applyVE(); applyOpacity(); applySat(); applyMode(); resetView();
+  $("loading").classList.add("done");
+}
+
+/* Satellite mosaic, placed through the UTM projection so it lines up with the profiles */
+async function buildGround(toScene) {
+  const m = 90, [minE, minN, maxE, maxN] = S.bbox;
+  const corners = [[minE - m, minN - m], [maxE + m, minN - m], [minE - m, maxN + m], [maxE + m, maxN + m]].map(c => utmToLl(...c));
+  const lats = corners.map(c => c[0]), lons = corners.map(c => c[1]);
+  const latMin = Math.min(...lats), latMax = Math.max(...lats), lonMin = Math.min(...lons), lonMax = Math.max(...lons);
+
+  for (const z of [19, 18, 17]) {
+    const x0 = Math.floor(mercX(lonMin, z)), x1 = Math.floor(mercX(lonMax, z));
+    const y0 = Math.floor(mercY(latMax, z)), y1 = Math.floor(mercY(latMin, z));
+    const nx = x1 - x0 + 1, ny = y1 - y0 + 1;
+    if (nx * ny > 70) continue;
+    const cv = document.createElement("canvas");
+    cv.width = nx * 256; cv.height = ny * 256;
+    const ctx = cv.getContext("2d");
+    const jobs = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      jobs.push(new Promise(res => {
+        const im = new Image(); im.crossOrigin = "anonymous";
+        im.onload = () => { ctx.drawImage(im, i * 256, j * 256); res(true); };
+        im.onerror = () => res(false);
+        im.src = TILE(z, x0 + i, y0 + j);
+      }));
+    }
+    const ok = await Promise.all(jobs);
+    if (ok.some(v => !v) && z > 17) continue;          // zoom not available here: try a lower one
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    // mesh: grid in mercator space, each vertex projected to UTM
+    const G = 24, pos = [], uv = [], idx = [];
+    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) {
+      const fx = i / G, fy = j / G;
+      const mx = x0 + fx * nx, my = y0 + fy * ny;
+      const [E, N] = llToUtm(unMercY(my, z), unMercX(mx, z));
+      const v = toScene(E, N);
+      pos.push(v.x, 0, v.z); uv.push(fx, 1 - fy);
+    }
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+      const a = j * (G + 1) + i, b = a + 1, c = a + G + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    S.groundMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+    S.ground = new THREE.Mesh(geo, S.groundMat);
+    S.ground.position.y = -0.05;
+    S.ground.renderOrder = 2;          // drawn after the sections so it veils them like water/soil
+    world.add(S.ground);
+    return;
+  }
+  // no imagery (offline): plain grid so the view still works
+  const grid = new THREE.GridHelper(S.radius * 3, 30, 0x4a6076, 0x2b3a49);
+  world.add(grid);
+}
+
+/* One textured ribbon per profile, following the profile polyline */
+function pointAt(path, d) {
+  // path: [[E,N,dist],...] ; linear interpolation, extrapolating past the ends
+  let i = 0;
+  while (i < path.length - 2 && d > path[i + 1][2]) i++;
+  const a = path[i], b = path[i + 1], t = (d - a[2]) / (b[2] - a[2]);
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
+async function buildSections(data, toScene) {
+  const loader = new THREE.TextureLoader();
+  const lineVerts = [];
+  await Promise.all(data.profiles.map(async p => {
+    const tex = await loader.loadAsync(p.tex);
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    // pixel data for hover read-out
+    const cv = document.createElement("canvas"); cv.width = tex.image.width; cv.height = tex.image.height;
+    const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(tex.image, 0, 0);
+    const pix = cx.getImageData(0, 0, cv.width, cv.height);
+
+    const n = Math.max(2, Math.ceil((p.xmax - p.xmin) / 2));
+    const pos = [], uv = [], idx = [], depth = -p.zmin;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, d = p.xmin + u * (p.xmax - p.xmin);
+      const [E, N] = pointAt(p.path, d), v = toScene(E, N);
+      pos.push(v.x, 0, v.z, v.x, -depth, v.z);
+      uv.push(u, 1, u, 0);
+    }
+    for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, alphaTest: 0.05 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData = { p, pix };
+    mesh.renderOrder = 1;
+
+    // frame around the section
+    const top = [], bot = [];
+    for (let i = 0; i <= n; i++) { top.push(pos[i * 6], 0, pos[i * 6 + 2]); bot.push(pos[i * 6 + 3], -depth, pos[i * 6 + 5]); }
+    const fr = [];
+    for (let i = 0; i < n; i++) { fr.push(top[i*3],0,top[i*3+2], top[i*3+3],0,top[i*3+5]); }
+    const frame = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(fr, 3)),
+      new THREE.LineBasicMaterial({ color: 0xffffff }));
+    mesh.add(frame);
+    mesh.userData.frame = frame;
+
+    // ground trace
+    const trace = p.path.map(q => toScene(q[0], q[1]));
+    for (let i = 0; i < trace.length - 1; i++) lineVerts.push(trace[i].x, 0.1, trace[i].z, trace[i + 1].x, 0.1, trace[i + 1].z);
+    mesh.userData.start = pointAt(p.path, p.xmin);
+    mesh.userData.startScene = toScene(...mesh.userData.start);
+    S.sections.push(mesh);
+    world.add(mesh);
+  }));
+  S.sections.sort((a, b) => a.userData.p.id - b.userData.p.id);
+  const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(lineVerts, 3));
+  S.lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffe14d }));
+  world.add(S.lines);
+}
+
+
+/* ───────────── Volume (ray-marched, interpolated between profiles) ───────────── */
+async function buildVolume() {
+  const v = S.data.volume; if (!v) return;
+  const buf = new Uint8Array(await (await fetch(v.file)).arrayBuffer());
+  const pal = legendColors.map(c => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255));
+  const mesh = new THREE.Object3D();            // only holds the volume placement matrix
+  mesh.matrixAutoUpdate = false;
+  mesh.userData.vol = v;
+  S.vol = mesh; world.add(mesh);
+  buildParticles(buf, v, pal);
+  updateVolMatrix();
+  volUniforms();
+}
+
+const PT_VS = `
+attribute float aVal; attribute float aRand;
+uniform float uLo, uHi, uCut, uKeep, uSize, uH, uVlo, uVhi;
+uniform float uB[12]; uniform vec3 uPal[11];
+varying vec3 vCol;
+void main() {
+  float rho = pow(10.0, uVlo + (uVhi - uVlo) * aVal);
+  if (rho < uLo || rho > uHi || position.z > uCut || aRand > uKeep) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  int k = 0;
+  for (int j = 1; j < 11; j++) { if (rho >= uB[j]) k = j; }
+  vCol = min(uPal[k] * (0.8 + 0.55 * fract(aRand * 91.7)), vec3(1.0));
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = max(1.5, uSize * uH * 0.5 * projectionMatrix[1][1] / (-mv.z));
+}`;
+const PT_FS = `
+varying vec3 vCol;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  if (d > 1.0) discard;
+  gl_FragColor = vec4(vCol, 0.9 * smoothstep(1.0, 0.15, d));
+}`;
+function buildParticles(buf, v, pal) {
+  let valid = 0;
+  for (let i = 1; i < buf.length; i += 2) if (buf[i] > 127) valid++;
+  const per = Math.max(1, Math.min(3, Math.round(1.2e6 / Math.max(valid, 1))));
+  const N = valid * per, pos = new Float32Array(N * 3), val = new Float32Array(N), rnd = new Float32Array(N);
+  let n = 0;
+  const sx = v.nx - 1, sy = v.nz - 1, sz = v.ny - 1;     // texture x=s, y=t, z=depth ; cube: x=s, y=depth, z=t
+  for (let k = 0; k < v.nz; k++) for (let j = 0; j < v.ny; j++) for (let i = 0; i < v.nx; i++) {
+    const o = ((k * v.ny + j) * v.nx + i) * 2;
+    if (buf[o + 1] < 128) continue;
+    for (let q = 0; q < per; q++) {
+      pos[n * 3]     = Math.min(1, Math.max(0, (i + Math.random() - 0.5) / sx));
+      pos[n * 3 + 1] = Math.min(1, Math.max(0, (k + Math.random() - 0.5) / sy));
+      pos[n * 3 + 2] = Math.min(1, Math.max(0, (j + Math.random() - 0.5) / sz));
+      val[n] = buf[o] / buf[o + 1]; rnd[n] = Math.random(); n++;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("aVal", new THREE.BufferAttribute(val, 1));
+  g.setAttribute("aRand", new THREE.BufferAttribute(rnd, 1));
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: PT_VS, fragmentShader: PT_FS, transparent: true, depthWrite: false, depthTest: false,
+    uniforms: {
+      uLo: { value: 10 }, uHi: { value: 10000 }, uCut: { value: 1 }, uKeep: { value: 0.4 }, uSize: { value: 0.7 },
+      uH: { value: 900 }, uVlo: { value: v.vlo }, uVhi: { value: v.vhi },
+      uB: { value: S.data.legend.bounds }, uPal: { value: pal },
+    },
+  });
+  const pts = new THREE.Points(g, mat);
+  pts.matrixAutoUpdate = false; pts.frustumCulled = false; pts.renderOrder = 0.5;
+  S.pts = pts; world.add(pts);
+}
+function updateVolMatrix() {
+  const m = S.vol; if (!m) return;
+  const v = m.userData.vol, D = v.depth * S.ve;
+  const ox = (v.E0 - S.center[0]) + v.s0 * v.cos - v.t0 * v.sin;
+  const oz = -(v.N0 - S.center[1]) - v.s0 * v.sin - v.t0 * v.cos;
+  m.matrix.set(v.lenS * v.cos, 0, -v.lenT * v.sin, ox,
+               0, -D, 0, 0,
+               -v.lenS * v.sin, 0, -v.lenT * v.cos, oz,
+               0, 0, 0, 1);
+  m.matrixWorldNeedsUpdate = true;
+  m.userData.inv = m.matrix.clone().invert();
+  if (S.pts) { S.pts.matrix.copy(m.matrix); S.pts.matrixWorldNeedsUpdate = true; }
+}
+function volUniforms() {
+  if (!S.vol) return;
+  if (S.pts) {
+    const q = S.pts.material.uniforms;
+    q.uLo.value = 10 ** +$("vlo").value; q.uHi.value = 10 ** +$("vhi").value; q.uCut.value = +$("vcut").value;
+    q.uKeep.value = Math.min(1, +$("vden").value / 2); q.uSize.value = +$("vsize").value;
+    q.uH.value = renderer.domElement.height;
+  }
+}
+function applyMode() {
+  const m = S.mode;
+  S.sections.forEach(x => { x.visible = m !== "volume"; });
+  const showVol = m !== "sections";
+  if (S.pts) S.pts.visible = showVol;
+  $("volctl").style.display = m === "sections" ? "none" : "block";
+  document.querySelectorAll("#mode .chip").forEach(c => c.classList.toggle("on", c.dataset.m === m));
+}
+const fmtRho = x => { const r = 10 ** x; return r >= 1000 ? Math.round(r / 10) * 10 : Math.round(r); };
+function syncVolLabels() {
+  $("vloo").textContent = fmtRho(+$("vlo").value); $("vhio").textContent = fmtRho(+$("vhi").value);
+  $("vsizeo").textContent = (+$("vsize").value).toFixed(2).replace(/\.?0+$/, "");
+  $("vdeno").textContent = (+$("vden").value).toFixed(2).replace(/\.?0+$/, ""); $("vcuto").textContent = Math.round($("vcut").value * 100) + "%";
+  document.querySelectorAll("#presets .chip").forEach(c => c.classList.toggle("on", +c.dataset.lo === +$("vlo").value && +$("vhi").value === +c.dataset.hi));
+}
+document.querySelectorAll("#mode .chip").forEach(c => c.onclick = () => {
+  S.mode = c.dataset.m;
+  applyMode(); syncVolLabels(); volUniforms();
+});
+["vlo", "vhi", "vden", "vcut", "vsize"].forEach(id => $(id).oninput = () => { syncVolLabels(); volUniforms(); });
+document.querySelectorAll("#presets .chip").forEach(c => c.onclick = () => {
+  $("vlo").value = c.dataset.lo; $("vhi").value = c.dataset.hi; syncVolLabels(); volUniforms();
+});
+syncVolLabels();
+
+/* ───────────── UI ───────────── */
+function buildLegend(l) {
+  const el = $("legend"); el.innerHTML = "";
+  const rows = [];
+  for (let i = l.colors.length - 1; i >= 0; i--) {
+    const lo = l.bounds[i], hi = l.bounds[i + 1];
+    const label = i === 0 ? `< ${hi}` : i === l.colors.length - 1 ? `> ${lo}` : `${lo} – ${hi}`;
+    rows.push(`<div><i style="background:${l.colors[i]}"></i>${label}</div>`);
+  }
+  el.innerHTML = rows.join("");
+}
+
+function buildChips() {
+  const el = $("chips");
+  S.sections.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = m.userData.p.id; b.dataset.id = m.userData.p.id;
+    b.onclick = () => select(S.selected === m ? null : m);
+    el.appendChild(b);
+  });
+}
+
+function buildTags() {
+  S.sections.forEach(m => {
+    const el = document.createElement("div");
+    el.className = "tag"; el.textContent = m.userData.p.id;
+    el.onclick = () => select(m);
+    stage.appendChild(el);
+    S.tags.push({ el, m });
+  });
+  $("labels").dispatchEvent(new Event("change"));
+}
+
+function select(m) {
+  S.selected = m;
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", m && +c.dataset.id === m.userData.p.id));
+  S.tags.forEach(t => t.el.classList.toggle("on", t.m === m));
+  const info = $("info");
+  if (!m) { info.style.display = "none"; $("selname").textContent = ""; applyOpacity(); return; }
+  const p = m.userData.p, len = p.path[p.path.length - 1][2];
+  $("selname").textContent = "· " + p.name;
+  info.style.display = "block";
+  info.innerHTML = `<b>${p.name}</b><div class="meta">Model: ${p.xmin.toFixed(0)}–${p.xmax.toFixed(0)} m along line · depth ${(-p.zmin).toFixed(1)} m<br>Resistivity range: ${Math.round(p.rho_min)}–${Math.round(p.rho_max)} Ω·m</div>` +
+    (p.img ? `<img src="${p.img}" alt="${p.name} inversion image" title="Click to enlarge">` : "");
+  const im = info.querySelector("img");
+  if (im) im.onclick = () => { const lb = $("lightbox"); lb.querySelector("img").src = p.img; lb.style.display = "grid"; };
+  applyOpacity();
+}
+$("lightbox").onclick = () => { $("lightbox").style.display = "none"; };
+
+function applyVE() { world.children.forEach(c => { if (c.userData && c.userData.p) c.scale.y = S.ve; }); updateVolMatrix(); }
+function applyOpacity() {
+  const op = +$("op").value, focus = $("focus").checked;
+  S.sections.forEach(m => {
+    const dim = focus && S.selected && S.selected !== m;
+    m.material.opacity = dim ? Math.min(op, 0.18) : op;
+    m.userData.frame.material.color.set(m === S.selected ? 0xffe14d : 0xffffff);
+    m.userData.frame.material.opacity = dim ? 0.2 : 1; m.userData.frame.material.transparent = true;
+  });
+}
+function applySat() { if (S.groundMat) S.groundMat.opacity = +$("sat").value; }
+
+$("ve").oninput = e => { S.ve = +e.target.value; $("veo").textContent = S.ve + "×"; applyVE(); };
+$("op").oninput = e => { $("opo").textContent = Math.round(e.target.value * 100) + "%"; applyOpacity(); };
+$("sat").oninput = e => { $("sato").textContent = Math.round(e.target.value * 100) + "%"; applySat(); };
+$("focus").onchange = applyOpacity;
+$("labels").onchange = e => S.tags.forEach(t => t.el.style.display = e.target.checked ? "" : "none");
+$("zone").onchange = e => loadZone(e.target.value);
+
+/* ───────────── Camera ───────────── */
+function flyTo(pos, target) { camera.position.copy(pos); controls.target.copy(target); controls.update(); }
+function sideView(elev, dist) {
+  // camera on the side that faces the sections (perpendicular to the mean profile direction)
+  let dx = 0, dz = 0;
+  S.sections.forEach(m => { const p = m.userData.p, a = pointAt(p.path, p.xmin), b = pointAt(p.path, p.xmax); dx += b[0] - a[0]; dz += -(b[1] - a[1]); });
+  let nx = -dz, nz = dx; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+  if (nx < 0) { nx = -nx; nz = -nz; }                    // look from the east side
+  const r = S.radius * dist, c = Math.cos(elev), sn = Math.sin(elev);
+  flyTo(new THREE.Vector3(nx * r * c, r * sn, nz * r * c), new THREE.Vector3(0, -4 * S.ve * 0.5, 0));
+}
+function resetView() { sideView(rad(32), 2.1); }
+$("vReset").onclick = resetView;
+$("vTop").onclick = () => flyTo(new THREE.Vector3(0, S.radius * 3.2, 0.01), new THREE.Vector3(0, 0, 0));
+$("vAlong").onclick = () => sideView(rad(12), 2.1);
+
+/* ───────────── Hover / click ───────────── */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = $("tip");
+let downAt = null;
+function hit(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(S.sections.filter(m => m.visible), false);
+  for (const h of hits) {                           // first hit that lands on painted (non-transparent) pixels
+    const { p, pix } = h.object.userData;
+    const px = Math.min(pix.width - 1, Math.floor(h.uv.x * pix.width));
+    const py = Math.min(pix.height - 1, Math.floor((1 - h.uv.y) * pix.height));
+    const o = (py * pix.width + px) * 4;
+    if (pix.data[o + 3] < 10) continue;
+    const rgb = [pix.data[o], pix.data[o + 1], pix.data[o + 2]];
+    let band = legendColors.findIndex(c => c[0] === rgb[0] && c[1] === rgb[1] && c[2] === rgb[2]);
+    return { mesh: h.object, p, band, dist: p.xmin + h.uv.x * (p.xmax - p.xmin), depth: -p.zmin * (1 - h.uv.y) };
+  }
+  return null;
+}
+renderer.domElement.addEventListener("pointermove", e => {
+  const h = hit(e);
+  if (!h) { tip.style.display = "none"; renderer.domElement.style.cursor = ""; return; }
+  const l = S.data.legend, b = h.band;
+  const range = b < 0 ? "" : b === 0 ? `< ${l.bounds[1]}` : b === l.colors.length - 1 ? `> ${l.bounds[b]}` : `${l.bounds[b]} – ${l.bounds[b + 1]}`;
+  tip.innerHTML = `<b>${h.p.name}</b> · ${h.dist.toFixed(0)} m along line · ${h.depth.toFixed(1)} m deep` +
+    (b >= 0 ? `<br><i style="background:${l.colors[b]}"></i>${range} Ω·m` : "");
+  const r = stage.getBoundingClientRect();
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6) + "px";
+  tip.style.top = Math.max(6, e.clientY - r.top - 12 - tip.offsetHeight) + "px";
+  renderer.domElement.style.cursor = "pointer";
+});
+renderer.domElement.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+renderer.domElement.addEventListener("pointerdown", e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+  const h = hit(e);
+  select(h ? h.mesh : null);
+});
+
+/* ───────────── Loop ───────────── */
+const v3 = new THREE.Vector3();
+function frame() {
+  requestAnimationFrame(frame);
+  controls.update();
+  renderer.render(scene, camera);
+  const w = stage.clientWidth, h = stage.clientHeight;
+  S.tags.forEach(t => {
+    v3.copy(t.m.userData.startScene); v3.y = 0.5; v3.project(camera);
+    const vis = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1;
+    t.el.style.visibility = vis ? "visible" : "hidden";
+    t.el.style.left = (v3.x * 0.5 + 0.5) * w + "px";
+    t.el.style.top = (-v3.y * 0.5 + 0.5) * h + "px";
+  });
+  // compass: angle of north (-z) on screen
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  $("needle").setAttribute("transform", `rotate(${-deg(Math.atan2(dir.x, -dir.z))})`);
+}
+frame();
+
+loadZone(["weisseslauch", "kleinsee"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "weisseslauch")
+  .catch(err => { $("loading").textContent = "Could not load data: " + err.message + " (serve this folder over http, don't open the file directly)"; });
+</script>
+</body>
+</html>
