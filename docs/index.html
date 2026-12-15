@@ -80,8 +80,8 @@
     <section>
       <h2>Display</h2>
       <div class="chips" id="mode">
-        <button class="chip on" data-m="sections">Sections</button>
-        <button class="chip" data-m="volume">Particles</button>
+        <button class="chip" data-m="sections">Sections</button>
+        <button class="chip on" data-m="volume">Particles</button>
         <button class="chip" data-m="both">Both</button>
       </div>
       <div id="volctl" style="display:none;margin-top:10px">
@@ -207,7 +207,7 @@ new ResizeObserver(resize).observe(stage); resize();
 /* ───────────── State ───────────── */
 const $ = id => document.getElementById(id);
 const S = { zone: null, data: null, sections: [], ground: null, groundMat: null, lines: null,
-            selected: null, ve: 3, center: [0, 0], radius: 100, tags: [], vol: null, pts: null, mode: "sections" };
+            selected: null, ve: 3, center: [0, 0], radius: 100, tags: [], vol: null, pts: null, mode: "volume" };
 let legendColors = [];
 
 /* ───────────── Loading a zone ───────────── */
