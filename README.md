@@ -8,6 +8,8 @@ ERT survey results from two peatland sites in the Cottbus-Brandenburg area of no
 
 ## Why ERT in peatlands?
 
+![Kleinsee: peatland edge with the lake in the background](docs/images/Kleinsee.jpg)
+
 Brandenburg is a glacial landscape. During the last ice age, retreating glaciers left behind layers of sand, gravel and clay, along with many small lakes and wetlands, and peat has been accumulating in them ever since. That peat matters because it stores a lot of carbon, and knowing how thick it is and where it sits is useful.
 
 ERT works well here because the materials have very different resistivities. Peat is wet and organic so it conducts well. Dry sand and gravel are poor conductors. Clay falls somewhere in the middle. That contrast is what shows up in the inversion images.
@@ -66,8 +68,6 @@ streamlit run app.py
 **3D block on your machine (PyVista)**
 
 All profiles stacked and interpolated into a 3D resistivity volume. You need Python and a local copy of the repo.
-
-![Kleinsee](docs/images/Kleinsee.jpg)
 
 ```bash
 git clone https://github.com/bordonpablo/peat-lakes-ert.git
