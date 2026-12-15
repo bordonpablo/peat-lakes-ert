@@ -1,14 +1,14 @@
-# Peat Lakes ERT
+# Peatland ERT Survey, Brandenburg
 
 > 🔗 **[Open the 3D viewer](https://bordonpablo.github.io/peat-lakes-ert/)**
 
 ![ERT sections over satellite imagery](docs/screenshots/web-sections.png)
 
-ERT survey results from two small lakes in the Cottbus-Brandenburg area of northeastern Germany: **Weißes Lauch** and **Kleinsee**.
+ERT survey results from two peatland sites in the Cottbus-Brandenburg area of northeastern Germany: **Weißes Lauch** and **Kleinsee**.
 
-## Why ERT near peat lakes?
+## Why ERT in peatlands?
 
-Brandenburg is a glacial landscape. During the last ice age, retreating glaciers left behind layers of sand, gravel and clay, along with many small lakes and wetlands where peat has been accumulating ever since. That peat matters because it stores a lot of carbon, and knowing how thick it is and where it sits is useful.
+Brandenburg is a glacial landscape. During the last ice age, retreating glaciers left behind layers of sand, gravel and clay, along with many small lakes and wetlands, and peat has been accumulating in them ever since. That peat matters because it stores a lot of carbon, and knowing how thick it is and where it sits is useful.
 
 ERT works well here because the materials have very different resistivities. Peat is wet and organic so it conducts well. Dry sand and gravel are poor conductors. Clay falls somewhere in the middle. That contrast is what shows up in the inversion images.
 
