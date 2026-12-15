@@ -1,6 +1,6 @@
 # Peat Lakes ERT
 
-> 🔗 **[Open the 3D viewer](https://bordonpablo.github.io/peat-lakes-ert/)** (runs in the browser, nothing to install)
+> 🔗 **[Open the 3D viewer](https://bordonpablo.github.io/peat-lakes-ert/)**
 
 ![ERT sections over satellite imagery](docs/screenshots/web-sections.png)
 
