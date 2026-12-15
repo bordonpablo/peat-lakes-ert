@@ -1,6 +1,8 @@
-# GeoViewer
+# Peat Lakes ERT
 
-![3D ERT view](docs/screenshots/Weisses%20Lauch%203d%20view.png)
+> 🔗 **[Open the 3D viewer](https://bordonpablo.github.io/peat-lakes-ert/)** (runs in the browser, nothing to install)
+
+![ERT sections over satellite imagery](docs/screenshots/web-sections.png)
 
 ERT survey results from two small lakes in the Cottbus-Brandenburg area of northeastern Germany: **Weißes Lauch** and **Kleinsee**.
 
@@ -12,41 +14,69 @@ ERT works well here because the materials have very different resistivities. Pea
 
 The two sites were surveyed with multiple parallel profiles, and the results are what this viewer lets you explore.
 
-## Two ways to look at the data
+## The web viewer
 
-**In the browser (no setup needed)**
+Each profile is drawn as a vertical section in its real position, on top of satellite imagery. You can:
 
-> 🔗 **[geoviewer-ghwnbvhsbfwvkvxflu2msr.streamlit.app](https://geoviewer-ghwnbvhsbfwvkvxflu2msr.streamlit.app)**
+- Hover a section to read the resistivity band, the distance along the line and the depth.
+- Click a section (or its number) to select it and see the original inversion image.
+- Switch to **Particles** to fill the space between profiles with a cloud of points, colored by resistivity.
+- Filter the cloud by resistivity range (for example only the conductive part, which is where peat and clay show up) and cut the block to look inside.
+- Change the vertical exaggeration and the satellite opacity.
 
-Pick a zone, click a profile line on the map, and the inversion image opens on the right.
+![Particle view](docs/screenshots/web-particles.png)
 
-**As a 3D block on your machine**
+The particle cloud is a linear interpolation between neighbouring profiles, so it is an estimate and not measured data. It is only filled where two adjacent profiles both have data.
 
-All profiles stacked and interpolated into a 3D resistivity volume. You need Python and a local copy of the repo for this one.
+Imagery is from Esri World Imagery. You need an internet connection because the satellite tiles and three.js are loaded from the web.
 
-![Kleinsee](docs/images/Kleinsee.jpg)
-
-## Setup for the 3D viewer
+### Running it locally
 
 ```bash
-git clone https://github.com/bordonpablo/geoviewer.git
-cd geoviewer
-
-python -m venv .venv
-.\.venv\Scripts\activate
-pip install -r requirements_dev.txt
+python -m http.server 8000 --directory docs
 ```
 
-## Running
+Then open http://localhost:8000. Opening `docs/index.html` by double click will not work, the browser blocks loading the data files that way.
 
-Web app locally:
+### Updating the data
+
+The viewer reads pre-built files in `docs/`. After changing anything in `data/`, rebuild them:
+
+```bash
+python tools/build_web.py
+```
+
+This reads the Res2DInv `.xyz` files and the coordinates, and writes the section textures, the interpolated volume and the web-sized inversion images. Only the first block of each `.xyz` is used (the model blocks), the pseudosection and sensitivity data further down in the file are ignored.
+
+The site is published with GitHub Pages from the `docs/` folder of `main`.
+
+## Other versions
+
+**Map viewer (Streamlit)**
+
+> 🔗 [geoviewer-ghwnbvhsbfwvkvxflu2msr.streamlit.app](https://geoviewer-ghwnbvhsbfwvkvxflu2msr.streamlit.app)
+
+A flat 2D map. Pick a zone, click a profile line, and the inversion image opens on the right.
+
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-3D viewer:
+**3D block on your machine (PyVista)**
+
+All profiles stacked and interpolated into a 3D resistivity volume. You need Python and a local copy of the repo.
+
+![Kleinsee](docs/images/Kleinsee.jpg)
+
 ```bash
+git clone https://github.com/bordonpablo/peat-lakes-ert.git
+cd peat-lakes-ert
+
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements_dev.txt
+
 python view3d_ert.py weisseslauch
 python view3d_ert.py kleinsee
 ```
@@ -70,7 +100,9 @@ dark blue / cyan / green / yellow / brown / orange / red / dark purple
 
 ## Adding a new zone
 
-For the web app, create `data/<zone>/inventory.csv` with these columns:
+**Web viewer:** add an entry to the `ZONES` dict in `tools/build_web.py` (folder, coordinates CSV, `.xyz` files per profile, inversion images), add the zone to the selector in `docs/index.html`, and run `python tools/build_web.py`.
+
+**Map viewer (Streamlit):** create `data/<zone>/inventory.csv` with these columns:
 
 | Column | What it is |
 |---|---|
@@ -84,7 +116,7 @@ For the web app, create `data/<zone>/inventory.csv` with these columns:
 
 The zone shows up automatically in the app on next restart.
 
-For the 3D viewer, add an entry to the `ZONES` dict at the top of `view3d_ert.py`:
+**PyVista viewer:** add an entry to the `ZONES` dict at the top of `view3d_ert.py`:
 
 ```python
 "mynewzone": {
@@ -102,10 +134,15 @@ For the 3D viewer, add an entry to the `ZONES` dict at the top of `view3d_ert.py
 ## Project structure
 
 ```
-geoviewer/
-├── app.py                 <- web map viewer
-├── view3d_ert.py          <- 3D viewer
-├── requirements.txt       <- web app only
+peat-lakes-ert/
+├── docs/                  <- web viewer (published with GitHub Pages)
+│   ├── index.html
+│   ├── data/ tex/ img/ vol/   <- generated by tools/build_web.py
+│   └── screenshots/
+├── tools/build_web.py     <- builds the web viewer data
+├── app.py                 <- Streamlit map viewer
+├── view3d_ert.py          <- PyVista 3D viewer
+├── requirements.txt       <- Streamlit app only
 ├── requirements_dev.txt   <- full local setup (includes PyVista)
 └── data/
     ├── Weisses Lauch/
@@ -122,4 +159,4 @@ geoviewer/
 
 ## Stack
 
-[Streamlit](https://streamlit.io) · [Folium](https://python-visualization.github.io/folium/) · [PyVista](https://pyvista.org) · [SciPy](https://scipy.org) · [pyproj](https://pyproj4.github.io/pyproj/) · [Pillow](https://pillow.readthedocs.io)
+[three.js](https://threejs.org) · [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) · [SciPy](https://scipy.org) · [Pillow](https://pillow.readthedocs.io) · [Streamlit](https://streamlit.io) · [Folium](https://python-visualization.github.io/folium/) · [PyVista](https://pyvista.org)
