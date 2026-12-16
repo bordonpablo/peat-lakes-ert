@@ -6,7 +6,7 @@
 
 ERT survey results from two peatland sites in the Cottbus-Brandenburg area of northeastern Germany: **Weißes Lauch** and **Kleinsee**.
 
-The measurements were carried out during field campaigns between 2023 and 2026 as part of the **NRI (Natural Resources Investigations)** course of the **ERM (Environmental and Resource Management) Master's programme** at the **BTU Cottbus-Senftenberg**.
+The measurements were carried out during field campaigns between 2023 and 2026 as part of the NRI (Natural Resources Investigations) course of the ERM (Environmental and Resource Management) Master's programme at the BTU Cottbus-Senftenberg.
 
 ## Why ERT in peatlands?
 

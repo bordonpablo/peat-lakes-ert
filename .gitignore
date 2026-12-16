@@ -4,3 +4,6 @@ __pycache__/
 *.egg-info/
 .DS_Store
 .streamlit/secrets.toml
+
+# Raw survey data (kept local, not in the repo)
+/data/
