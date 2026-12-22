@@ -7,3 +7,8 @@ __pycache__/
 
 # Raw survey data (kept local, not in the repo)
 /data/
+
+# Reference material and field data (kept local, not published)
+/GIS/
+/LEAG Info/
+/Results NRI field work/
