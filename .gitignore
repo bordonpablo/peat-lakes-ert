@@ -11,4 +11,6 @@ __pycache__/
 # Reference material and field data (kept local, not published)
 /GIS/
 /LEAG Info/
-/Results NRI field work/
+
+# Never publish PDFs
+*.pdf
