@@ -42,6 +42,7 @@
   canvas { display: block; width: 100%; height: 100%; outline: none; }
   .tag { position: absolute; transform: translate(-50%, -100%); background: rgba(255,255,255,.92); color: #1d2733; border-radius: 999px; font-size: 11px; font-weight: 600; padding: 1px 7px; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
   .tag.on { background: var(--accent); color: #fff; }
+  .dtag { position: absolute; transform: translate(calc(-100% - 5px), -50%); color: #fff; font-size: 11px; font-weight: 600; pointer-events: none; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 2px #000; font-variant-numeric: tabular-nums; }
   #tip { position: absolute; pointer-events: none; background: rgba(15,22,32,.92); color: #fff; padding: 6px 9px; border-radius: 6px; font-size: 12px; display: none; white-space: nowrap; }
   #tip i { display: inline-block; width: 10px; height: 10px; border: 1px solid rgba(255,255,255,.6); margin-right: 5px; vertical-align: -1px; }
   #hint { position: absolute; left: 12px; bottom: 10px; color: rgba(255,255,255,.75); font-size: 12px; pointer-events: none; }
@@ -51,6 +52,19 @@
   #loading.done { opacity: 0; pointer-events: none; }
   #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; place-items: center; z-index: 10; cursor: zoom-out; }
   #lightbox img { max-width: 96vw; max-height: 94vh; background: #fff; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: 0 0 12px; }
+  .mat { display: flex; gap: 8px; align-items: center; margin: 3px 0; cursor: pointer; font-size: 13px; }
+  .mat .n { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .note { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+  #corr svg, #info svg { display: block; width: 100%; height: auto; overflow: visible; }
+  #corr svg text, #info svg text { font: 10px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--muted); }
+  #corr svg .ink, #info svg .ink { fill: var(--ink); }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  table.t th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 2px 4px 2px 0; }
+  table.t td { padding: 2px 4px 2px 0; border-bottom: 1px solid #eef0f3; }
+  table.t td.r, table.t th.r { text-align: right; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 12px; margin-top: 6px; }
   @media (max-width: 760px) {
     #app { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
     aside { order: 2; border-right: 0; border-top: 1px solid var(--line); }
@@ -84,7 +98,21 @@
         <button class="chip on" data-m="volume">Particles</button>
         <button class="chip" data-m="both">Both</button>
       </div>
+      <div id="colorbyrow" style="display:none;margin-top:10px">
+        <div class="muted" style="margin-bottom:4px">Color by</div>
+        <div class="chips" id="colorby">
+          <button class="chip on" data-c="rho">Resistivity</button>
+          <button class="chip" data-c="material">Material</button>
+        </div>
+      </div>
+      <div id="matctl" style="display:none;margin-top:8px">
+        <div id="matlist"></div>
+        <div class="row" id="confrow"><label for="mconf">Min. confidence</label><input id="mconf" type="range" min="0" max="0.9" step="0.05" value="0"><output id="mconfo">0%</output></div>
+        <p class="note"><b style="color:var(--ink)">Drilling survey:</b> sand at the base, then silt and organic muds, then thick reed and Sphagnum peat. At the rim, peat lies directly on sand.</p>
+        <p class="note">Colors: our prediction from resistivity and depth, calibrated on the boreholes. %: share of the volume.</p>
+      </div>
       <div id="volctl" style="display:none;margin-top:10px">
+        <div id="rhoctl">
         <div class="chips" id="presets" style="margin-bottom:6px">
           <button class="chip" data-lo="1" data-hi="4">All</button>
           <button class="chip" data-lo="1" data-hi="2.06">&lt; 115</button>
@@ -93,11 +121,20 @@
         </div>
         <div class="row"><label for="vlo">From (Ω·m)</label><input id="vlo" type="range" min="1" max="4" step="0.01" value="1"><output id="vloo">10</output></div>
         <div class="row"><label for="vhi">To (Ω·m)</label><input id="vhi" type="range" min="1" max="4" step="0.01" value="4"><output id="vhio">10000</output></div>
+        </div>
         <div class="row"><label for="vden">Density</label><input id="vden" type="range" min="0.05" max="2" step="0.05" value="1.2"><output id="vdeno">1.2</output></div>
         <div class="row" id="sizerow"><label for="vsize">Particle size</label><input id="vsize" type="range" min="0.2" max="2" step="0.05" value="0.7"><output id="vsizeo">0.7</output></div>
+        <div class="row"><label for="vtop">Hide above</label><input id="vtop" type="range" min="0" max="15" step="0.5" value="0"><output id="vtopo">0 m</output></div>
         <div class="row"><label for="vcut">Cut across</label><input id="vcut" type="range" min="0" max="1" step="0.01" value="1"><output id="vcuto">100%</output></div>
-        <p style="color:var(--muted);font-size:12px;margin:6px 0 0">The volume is a linear interpolation between neighbouring profiles: an estimate, not measured data. It is only filled where two adjacent profiles both have data.</p>
+        <p style="color:var(--muted);font-size:12px;margin:6px 0 0">Interpolated between neighbouring profiles: an estimate, not data.</p>
       </div>
+    </section>
+
+    <section>
+      <h2>Depth slice</h2>
+      <label class="check"><input type="checkbox" id="slice"> Show a horizontal slice</label>
+      <div class="row"><label for="sdep">Depth</label><input id="sdep" type="range" min="0" max="18" step="0.1" value="2"><output id="sdepo">2.0 m</output></div>
+      <p class="note" style="margin-top:2px">The volume at one depth. Best with <i>Sections</i> and <i>Top</i>.</p>
     </section>
 
     <section>
@@ -107,6 +144,9 @@
       <div class="row"><label for="sat">Satellite</label><input id="sat" type="range" min="0" max="1" step="0.05" value="0.45"><output id="sato">45%</output></div>
       <label class="check"><input type="checkbox" id="labels" checked> Profile labels</label>
       <label class="check"><input type="checkbox" id="focus" checked> Dim others when one is selected</label>
+      <label class="check"><input type="checkbox" id="ruler" checked> Depth scale</label>
+      <label class="check" id="holesrow" style="display:none"><input type="checkbox" id="holes" checked> Boreholes</label>
+      <p class="note" id="holesnote" style="display:none;margin:-2px 0 0 24px">Ring: white = survey, yellow = course.</p>
       <div class="btns" style="margin-top:8px">
         <button class="btn" id="vReset">Reset view</button>
         <button class="btn" id="vTop">Top</button>
@@ -115,17 +155,22 @@
     </section>
 
     <section>
-      <h2>Resistivity (Ω·m)</h2>
+      <h2 id="legendtitle">Resistivity (Ω·m)</h2>
       <div class="legend" id="legend"></div>
     </section>
 
-    <p style="color:var(--muted);font-size:12px;margin:0">Sections are drawn from the inversion models (Res2DInv .xyz). Hover a section to read the resistivity band. Profile positions: UTM 33N.</p>
+    <section id="corr" style="display:none">
+      <h2>Boreholes vs resistivity</h2>
+      <div id="corrbody"></div>
+    </section>
+
+    <p style="color:var(--muted);font-size:12px;margin:0">Sections: Res2DInv models. Coordinates: UTM 33N.</p>
   </aside>
 
   <main id="stage">
     <div id="loading">Loading…</div>
     <div id="tip"></div>
-    <div id="hint">Drag: rotate · Right-drag: pan · Scroll: zoom · Click a section to select</div>
+    <div id="hint">Drag: rotate · Right-drag: pan · Scroll: zoom · Click a section or a borehole</div>
     <div id="credit">Imagery © Esri, Maxar, Earthstar Geographics</div>
     <svg id="compass" viewBox="-22 -22 44 44"><g id="needle"><path d="M0,-17 L5,5 L0,1 L-5,5 Z" fill="#fff" stroke="#0d1620" stroke-width="1"/><text y="-19" font-size="9" text-anchor="middle" fill="#fff" font-weight="700" font-family="system-ui">N</text></g></svg>
   </main>
@@ -207,7 +252,8 @@ new ResizeObserver(resize).observe(stage); resize();
 /* ───────────── State ───────────── */
 const $ = id => document.getElementById(id);
 const S = { zone: null, data: null, sections: [], ground: null, groundMat: null, lines: null,
-            selected: null, ve: 3, center: [0, 0], radius: 100, tags: [], vol: null, pts: null, mode: "volume" };
+            selected: null, ve: 3, center: [0, 0], radius: 100, tags: [], vol: null, pts: null, mode: "volume",
+            litho: null, lutBytes: null, colorBy: "rho", holes: null, holeMeshes: [], matOn: [1, 1, 1, 1, 1, 1, 1, 1], minConf: 0 };
 let legendColors = [];
 
 /* ───────────── Loading a zone ───────────── */
@@ -217,6 +263,14 @@ async function loadZone(key) {
   $("chips").innerHTML = ""; $("info").style.display = "none"; $("selname").textContent = "";
   const data = await (await fetch(`data/${key}.json`)).json();
   S.zone = key; S.data = data;
+  // optional: boreholes + material classification (tools/build_boreholes.py)
+  S.litho = null; S.lutBytes = null; S.holes = null; S.holeMeshes = [];
+  const lr = await fetch(`data/${key}_litho.json`).catch(() => null);
+  if (lr && lr.ok) {
+    S.litho = await lr.json();
+    S.lutBytes = new Uint8Array(await (await fetch(S.litho.lut.file)).arrayBuffer());
+  }
+  if (!S.litho) S.colorBy = "rho";
   location.hash = key;
   $("zone").value = key;
   legendColors = data.legend.colors.map(c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
@@ -233,7 +287,8 @@ async function loadZone(key) {
 
   await Promise.all([ buildGround(toScene), buildSections(data, toScene), buildVolume() ]);
   buildChips(); buildTags();
-  applyVE(); applyOpacity(); applySat(); applyMode(); resetView();
+  buildBoreholes(toScene); buildMatUI(); buildCorr(); buildRuler(toScene); buildSlice();
+  applyVE(); applyOpacity(); applySat(); applyMode(); applyColorBy(); resetView();
   $("loading").classList.add("done");
 }
 
@@ -366,6 +421,7 @@ async function buildSections(data, toScene) {
 async function buildVolume() {
   const v = S.data.volume; if (!v) return;
   const buf = new Uint8Array(await (await fetch(v.file)).arrayBuffer());
+  S.volBuf = buf;
   const pal = legendColors.map(c => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255));
   const mesh = new THREE.Object3D();            // only holds the volume placement matrix
   mesh.matrixAutoUpdate = false;
@@ -380,13 +436,31 @@ const PT_VS = `
 attribute float aVal; attribute float aRand;
 uniform float uLo, uHi, uCut, uKeep, uSize, uH, uVlo, uVhi;
 uniform float uB[12]; uniform vec3 uPal[11];
+uniform float uMat, uDepth, uLutNr, uLutNz, uLutDz, uConf, uTop;
+uniform sampler2D uLut; uniform vec3 uMPal[8]; uniform float uMOn[8]; uniform float uNC;
 varying vec3 vCol;
 void main() {
   float rho = pow(10.0, uVlo + (uVhi - uVlo) * aVal);
-  if (rho < uLo || rho > uHi || position.z > uCut || aRand > uKeep) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
-  int k = 0;
-  for (int j = 1; j < 11; j++) { if (rho >= uB[j]) k = j; }
-  vCol = min(uPal[k] * (0.8 + 0.55 * fract(aRand * 91.7)), vec3(1.0));
+  bool off = position.z > uCut || aRand > uKeep || position.y * uDepth < uTop;
+  vec3 col;
+  if (uMat > 0.5) {
+    // material look-up: rows = depth (uLutDz steps), columns = log10(rho) bins
+    float r = clamp(floor(aVal * uLutNr), 0.0, uLutNr - 1.0);
+    float kz = clamp(floor(position.y * uDepth / uLutDz + 0.5), 0.0, uLutNz - 1.0);
+    vec4 t = texture2D(uLut, vec2((r + 0.5) / uLutNr, (kz + 0.5) / uLutNz));
+    int c = int(t.r * 255.0 + 0.5);
+    float on = 0.0; vec3 base = uMPal[0];
+    for (int j = 0; j < 8; j++) { if (j == c) { on = uMOn[j]; base = uMPal[j]; } }
+    if (on < 0.5 || (float(c) < uNC - 0.5 && t.g < uConf)) off = true;
+    col = base * (0.85 + 0.3 * fract(aRand * 91.7));
+  } else {
+    if (rho < uLo || rho > uHi) off = true;
+    int k = 0;
+    for (int j = 1; j < 11; j++) { if (rho >= uB[j]) k = j; }
+    col = uPal[k] * (0.8 + 0.55 * fract(aRand * 91.7));
+  }
+  if (off) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  vCol = min(col, vec3(1.0));
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = max(1.5, uSize * uH * 0.5 * projectionMatrix[1][1] / (-mv.z));
@@ -425,8 +499,18 @@ function buildParticles(buf, v, pal) {
       uLo: { value: 10 }, uHi: { value: 10000 }, uCut: { value: 1 }, uKeep: { value: 0.4 }, uSize: { value: 0.7 },
       uH: { value: 900 }, uVlo: { value: v.vlo }, uVhi: { value: v.vhi },
       uB: { value: S.data.legend.bounds }, uPal: { value: pal },
+      uMat: { value: 0 }, uDepth: { value: v.depth }, uLutNr: { value: 1 }, uLutNz: { value: 1 }, uLutDz: { value: 1 },
+      uConf: { value: 0 }, uTop: { value: 0 }, uLut: { value: null }, uMOn: { value: [1, 1, 1, 1, 1, 1, 1, 1] }, uNC: { value: 3 },
+      uMPal: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3(0.5, 0.5, 0.5)) },
     },
   });
+  if (S.litho) {
+    const L = S.litho.lut, q = mat.uniforms;
+    const tex = new THREE.DataTexture(S.lutBytes, L.nr, L.nz, THREE.RGBAFormat);
+    tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
+    q.uLut.value = tex; q.uLutNr.value = L.nr; q.uLutNz.value = L.nz; q.uLutDz.value = L.dz;
+    { const mc = matColors(); while (mc.length < 8) mc.push([128, 128, 128]); q.uMPal.value = mc.map(c => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255)); q.uNC.value = NC(); }
+  }
   const pts = new THREE.Points(g, mat);
   pts.matrixAutoUpdate = false; pts.frustumCulled = false; pts.renderOrder = 0.5;
   S.pts = pts; world.add(pts);
@@ -443,6 +527,7 @@ function updateVolMatrix() {
   m.matrixWorldNeedsUpdate = true;
   m.userData.inv = m.matrix.clone().invert();
   if (S.pts) { S.pts.matrix.copy(m.matrix); S.pts.matrixWorldNeedsUpdate = true; }
+  placeSlice();
 }
 function volUniforms() {
   if (!S.vol) return;
@@ -451,6 +536,8 @@ function volUniforms() {
     q.uLo.value = 10 ** +$("vlo").value; q.uHi.value = 10 ** +$("vhi").value; q.uCut.value = +$("vcut").value;
     q.uKeep.value = Math.min(1, +$("vden").value / 2); q.uSize.value = +$("vsize").value;
     q.uH.value = renderer.domElement.height;
+    q.uTop.value = +$("vtop").value;
+    q.uMat.value = isMat() ? 1 : 0; q.uConf.value = S.minConf; q.uMOn.value = S.matOn.slice(0, 8);
   }
 }
 function applyMode() {
@@ -465,6 +552,7 @@ const fmtRho = x => { const r = 10 ** x; return r >= 1000 ? Math.round(r / 10) *
 function syncVolLabels() {
   $("vloo").textContent = fmtRho(+$("vlo").value); $("vhio").textContent = fmtRho(+$("vhi").value);
   $("vsizeo").textContent = (+$("vsize").value).toFixed(2).replace(/\.?0+$/, "");
+  $("vtopo").textContent = (+$("vtop").value) + " m";
   $("vdeno").textContent = (+$("vden").value).toFixed(2).replace(/\.?0+$/, ""); $("vcuto").textContent = Math.round($("vcut").value * 100) + "%";
   document.querySelectorAll("#presets .chip").forEach(c => c.classList.toggle("on", +c.dataset.lo === +$("vlo").value && +$("vhi").value === +c.dataset.hi));
 }
@@ -472,14 +560,357 @@ document.querySelectorAll("#mode .chip").forEach(c => c.onclick = () => {
   S.mode = c.dataset.m;
   applyMode(); syncVolLabels(); volUniforms();
 });
-["vlo", "vhi", "vden", "vcut", "vsize"].forEach(id => $(id).oninput = () => { syncVolLabels(); volUniforms(); });
+["vlo", "vhi", "vden", "vcut", "vsize", "vtop"].forEach(id => $(id).oninput = () => { syncVolLabels(); volUniforms(); });
 document.querySelectorAll("#presets .chip").forEach(c => c.onclick = () => {
   $("vlo").value = c.dataset.lo; $("vhi").value = c.dataset.hi; syncVolLabels(); volUniforms();
 });
 syncVolLabels();
 
+/* ───────────── Material (boreholes + resistivity -> material class) ───────────── */
+const isMat = () => S.colorBy === "material" && !!S.litho;
+const allClasses = () => [...S.litho.classes, S.litho.unconstrained];
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const matColors = () => allClasses().map(c => hexRgb(c.color));
+const classIdx = key => S.litho.classes.findIndex(c => c.key === key);
+const NC = () => S.litho.classes.length;   // index of "unconstrained"
+const layerColor = l => (l.sub && S.litho.subtypes && S.litho.subtypes[l.sub]) ? S.litho.subtypes[l.sub].color : allClasses()[classIdx(l.group)].color;
+const fmtR = r => r >= 1000 ? (Math.round(r / 100) * 100).toLocaleString("en") : Math.round(r);
+
+/* class + confidence for a log10(rho) at a depth (m): same table the particle shader samples */
+function lutAt(logr, depth) {
+  const L = S.litho.lut;
+  const r = Math.min(L.nr - 1, Math.max(0, Math.floor((logr - L.vlo) / (L.vhi - L.vlo) * L.nr)));
+  const k = Math.min(L.nz - 1, Math.max(0, Math.round(depth / L.dz)));
+  const o = (k * L.nr + r) * 4;
+  return { c: S.lutBytes[o], conf: S.lutBytes[o + 1] / 255 };
+}
+function ertAt(h, z) {          // log10(rho) of the volume at depth z along a borehole, or null
+  const e = h.ert; if (!e.length || z < e[0][0] - 0.2 || z > e[e.length - 1][0] + 0.2) return null;
+  let i = 0; while (i < e.length - 2 && z > e[i + 1][0]) i++;
+  if (e.length === 1) return e[0][1];
+  const a = e[i], b = e[i + 1], t = Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0])));
+  return a[1] + (b[1] - a[1]) * t;
+}
+function layerAt(h, z) { return h.layers.find(l => z >= l.top && z < l.bottom) || h.layers[h.layers.length - 1]; }
+
+/* sections: per-pixel material from the resistivity band and the depth of the pixel */
+function prepareSectionMaterials() {
+  if (!S.litho) return;
+  const B = S.data.legend.bounds;
+  const bandLog = legendColors.map((_, b) => Math.log10(Math.sqrt(B[b] * B[b + 1])));
+  S.sections.forEach(m => {
+    const { p, pix } = m.userData, W = pix.width, H = pix.height;
+    const cls = new Uint8Array(W * H).fill(255), conf = new Uint8Array(W * H);
+    const cache = new Map();
+    for (let y = 0; y < H; y++) {
+      const depth = (y + 0.5) / H * -p.zmin;
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x, o = i * 4;
+        if (pix.data[o + 3] < 10) continue;
+        const key = (pix.data[o] << 16) | (pix.data[o + 1] << 8) | pix.data[o + 2];
+        let b = cache.get(key);
+        if (b === undefined) { b = legendColors.findIndex(c => ((c[0] << 16) | (c[1] << 8) | c[2]) === key); cache.set(key, b); }
+        if (b < 0) continue;
+        const q = lutAt(bandLog[b], depth); cls[i] = q.c; conf[i] = Math.round(q.conf * 255);
+      }
+    }
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const tex = new THREE.CanvasTexture(cv);
+    tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace;
+    Object.assign(m.userData, { texRho: m.material.map, texMat: tex, matCv: cv, matCls: cls, matConf: conf });
+  });
+  paintSectionMaterials();
+}
+function paintSectionMaterials() {
+  if (!S.litho) return;
+  const cols = matColors(), thr = Math.round(S.minConf * 255);
+  S.sections.forEach(m => {
+    const { matCv: cv, matCls: cls, matConf: conf } = m.userData; if (!cv) return;
+    const ctx = cv.getContext("2d"), img = ctx.createImageData(cv.width, cv.height);
+    for (let i = 0; i < cls.length; i++) {
+      const c = cls[i]; if (c === 255 || !S.matOn[c] || (c < NC() && conf[i] < thr)) continue;
+      const o = i * 4; img.data[o] = cols[c][0]; img.data[o + 1] = cols[c][1]; img.data[o + 2] = cols[c][2]; img.data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0); m.userData.texMat.needsUpdate = true;
+  });
+}
+
+/* boreholes: one cylinder per run of layers of the same material, true depth (scaled with the vertical exaggeration) */
+function buildBoreholes(toScene) {
+  if (!S.litho) return;
+  S.holes = new THREE.Group(); S.holeMeshes = [];
+  const cols = allClasses().map(c => new THREE.Color(c.color));
+  for (const h of S.litho.boreholes) {
+    const p = toScene(h.E, h.N), r = h.source === "survey" ? 0.9 : 0.7;
+    const segs = [];
+    for (const l of h.layers) {
+      const last = segs[segs.length - 1];
+      if (last && last.group === l.group && last.sub === l.sub) last.bottom = l.bottom; else segs.push({ ...l });
+    }
+    for (const s of segs) {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, s.bottom - s.top, 16),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(layerColor(s)), transparent: true }));
+      mesh.position.set(p.x, -(s.top + s.bottom) / 2, p.z);
+      mesh.renderOrder = 3; mesh.userData.hole = h;
+      S.holes.add(mesh); S.holeMeshes.push(mesh);
+    }
+    // collar ring: white = drilling survey 2006/08, yellow = field course hand auger
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.45, 24),
+      new THREE.MeshBasicMaterial({ color: h.source === "survey" ? 0xffffff : 0xffe14d, side: THREE.DoubleSide, transparent: true }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, 0.15, p.z); ring.renderOrder = 3; ring.userData.hole = h;
+    S.holes.add(ring); S.holeMeshes.push(ring);
+  }
+  S.holes.visible = $("holes").checked;
+  world.add(S.holes);
+}
+
+function buildMatUI() {
+  $("colorbyrow").style.display = S.litho ? "" : "none";
+  $("holesrow").style.display = S.litho ? "" : "none"; $("holesnote").style.display = S.litho ? "" : "none";
+  $("corr").style.display = S.litho ? "" : "none";
+  const el = $("matlist"); el.innerHTML = "";
+  if (!S.litho) return;
+  prepareSectionMaterials();
+  allClasses().forEach((c, i) => {
+    const share = S.litho.volume_share[c.key];
+    const lab = document.createElement("label"); lab.className = "mat"; lab.title = c.desc;
+    lab.innerHTML = `<input type="checkbox" ${S.matOn[i] ? "checked" : ""}><i class="sw" style="background:${c.color}"></i>${c.name}` +
+      `<span class="n">${share != null ? Math.round(share * 100) + "%" : ""}</span>`;
+    lab.querySelector("input").onchange = e => { S.matOn[i] = e.target.checked ? 1 : 0; volUniforms(); paintSectionMaterials(); paintSlice(); };
+    el.appendChild(lab);
+  });
+}
+$("mconf").oninput = e => {
+  S.minConf = +e.target.value; $("mconfo").textContent = Math.round(S.minConf * 100) + "%";
+  volUniforms(); paintSectionMaterials(); paintSlice();
+};
+$("holes").onchange = e => { if (S.holes) S.holes.visible = e.target.checked; };
+
+function applyColorBy() {
+  const mat = isMat();
+  document.querySelectorAll("#colorby .chip").forEach(c => c.classList.toggle("on", c.dataset.c === (mat ? "material" : "rho")));
+  $("rhoctl").style.display = mat ? "none" : "";
+  $("matctl").style.display = mat ? "" : "none";
+  S.sections.forEach(m => {
+    const t = mat ? m.userData.texMat : m.userData.texRho;
+    if (t && m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
+  });
+  if (mat) buildMatLegend(); else buildLegend(S.data.legend);
+  volUniforms(); paintSlice();
+}
+document.querySelectorAll("#colorby .chip").forEach(c => c.onclick = () => { S.colorBy = c.dataset.c; applyColorBy(); });
+
+function buildMatLegend() {
+  $("legendtitle").textContent = "Material";
+  $("legend").innerHTML = allClasses().map(c =>
+    `<div style="align-items:flex-start"><i style="background:${c.color};margin-top:2px;flex:0 0 22px"></i><span><b style="font-weight:600">${c.name}</b><br><span class="muted">${c.desc}</span></span></div>`).join("") +
+    Object.values(S.litho.subtypes || {}).map(c =>
+    `<div style="align-items:flex-start"><i style="background:${c.color};margin-top:2px;flex:0 0 22px"></i><span><b style="font-weight:600">${c.name}</b><br><span class="muted">${c.desc}. Boreholes only.</span></span></div>`).join("");
+}
+
+/* correlation panel: resistivity seen at the boreholes, per material (strip plot on a log axis) */
+function buildCorr() {
+  const el = $("corrbody"); el.innerHTML = "";
+  if (!S.litho) return;
+  const L = S.litho, W = 258, x0 = 62, x1 = W - 6, rowH = 30, top = 6;
+  const lx = r => x0 + (Math.log10(r) - 1) / 3 * (x1 - x0);
+  const H = top + rowH * L.stats.length + 20;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Resistivity at the boreholes by material">`;
+  [10, 100, 1000, 10000].forEach(r => {
+    s += `<line x1="${lx(r)}" x2="${lx(r)}" y1="${top}" y2="${H - 16}" stroke="#e6e9ee" stroke-width="1"/>` +
+         `<text x="${lx(r)}" y="${H - 4}" text-anchor="middle">${r >= 1000 ? r / 1000 + "k" : r}</text>`;
+  });
+  L.stats.forEach((st, i) => {
+    const c = L.classes.find(k => k.key === st.key), cy = top + rowH * i + rowH / 2;
+    s += `<text x="0" y="${cy - 2}" class="ink">${c.name}</text><text x="0" y="${cy + 10}">n = ${st.n}</text>`;
+    st.points.forEach((r, j) => {
+      const jy = cy + (((j * 37) % 11) - 5) * 1.1;
+      s += `<circle cx="${lx(Math.max(10, Math.min(10000, r))).toFixed(1)}" cy="${jy.toFixed(1)}" r="2.2" fill="${c.color}" fill-opacity=".35"/>`;
+    });
+    s += `<g><title>${c.name}: median ${fmtR(st.p50)} Ω·m, middle half ${fmtR(st.p25)}–${fmtR(st.p75)} Ω·m (n = ${st.n} samples, ${st.holes} boreholes)</title>` +
+         `<rect x="${lx(st.p25)}" y="${cy - 4}" width="${Math.max(2, lx(st.p75) - lx(st.p25))}" height="8" rx="3" fill="${c.color}" stroke="#fff" stroke-width="2" paint-order="stroke"/>` +
+         `<line x1="${lx(st.p50)}" x2="${lx(st.p50)}" y1="${cy - 8}" y2="${cy + 8}" stroke="#1d2733" stroke-width="2"/>` +
+         `<rect x="${x0}" y="${cy - rowH / 2}" width="${x1 - x0}" height="${rowH}" fill="transparent"/></g>`;
+  });
+  s += `</svg>`;
+  const v = L.validation, pct = x => Math.round(x * 100) + "%";
+  const rec = L.classes.map((c, i) => `${c.name.replace(" (inferred)", "").toLowerCase()} ${pct(v.recall[i])}`).join(", ");
+  const rows = L.stats.map(st => { const c = L.classes.find(k => k.key === st.key);
+    return `<tr><td><i class="sw" style="background:${c.color};vertical-align:-1px"></i> ${c.name}</td><td class="r">${st.n}</td><td class="r">${st.holes}</td><td class="r">${fmtR(st.p50)}</td><td class="r">${fmtR(st.p25)}–${fmtR(st.p75)}</td></tr>`; }).join("");
+  const labs = v.labels.map(k => allClasses().find(c => c.key === k).name);
+  const cm = v.confusion.map((row, i) => `<tr><td>${labs[i]}</td>${row.map(n => `<td class="r">${n}</td>`).join("")}</tr>`).join("");
+  el.innerHTML = s +
+    `<p class="muted" style="margin:2px 0 0">ERT every 10 cm along ${v.boreholes} boreholes. Bar: middle half; tick: median.</p>` +
+    `<table class="t"><tr><th>Material</th><th class="r">n</th><th class="r">holes</th><th class="r">median</th><th class="r">middle half</th></tr>${rows}</table>` +
+    `<p class="note"><b style="color:var(--ink)">Can the colors be trusted?</b> Away from the boreholes, the material comes from resistivity alone. To test it, we hid one borehole at a time, predicted its material from the ERT and the other boreholes, and compared with its real log: ${pct(v.accuracy)} correct. Saying "peat" everywhere would already give ${pct(v.baseline)}. ${rec}. ` +
+    `Peat and mud differ mostly by depth. Saturated sand is placed by depth alone. No samples below ~${Math.round(L.params.max_sample_depth)} m.</p>` +
+    (L.params.not_used.length ? `<p class="note">Not used: ${L.params.not_used.join(", ")} (end of a profile).</p>` : "") +
+    `<details><summary>Confusion matrix</summary><table class="t"><tr><th>borehole ↓ / predicted →</th>${labs.map(l => `<th class="r">${l.replace(" (inferred)", "").replace("Lake mud (gyttja)", "Mud").replace("Unconstrained", "None").replace("Sand, ", "Sand ")}</th>`).join("")}</tr>${cm}</table></details>`;
+}
+
+/* info panel for a borehole: observed log, material predicted from the ERT, resistivity curve */
+function showHole(h) {
+  select(null);
+  const info = $("info"), cols = allClasses().map(c => c.color);
+  const deepest = h.ert.length ? h.ert[h.ert.length - 1][0] : 0;
+  const D = Math.max(2, h.ert.length ? Math.min(deepest, Math.max(h.depth + 2, 4)) : h.depth + 0.3);
+  const W = 258, Ht = 210, t0 = 18, b0 = Ht - 18, y = z => t0 + z / D * (b0 - t0);
+  const cx0 = 26, cx1 = 50, px0 = 56, px1 = 80, gx0 = 96, gx1 = W - 4;
+  const gx = lr => gx0 + (Math.min(4, Math.max(1, lr)) - 1) / 3 * (gx1 - gx0);
+  let s = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Borehole log and resistivity">`;
+  s += `<text x="${(cx0 + cx1) / 2}" y="10" text-anchor="middle" class="ink">Log</text>` +
+       `<text x="${(px0 + px1) / 2}" y="10" text-anchor="middle" class="ink">ERT</text>` +
+       `<text x="${(gx0 + gx1) / 2}" y="10" text-anchor="middle" class="ink">resistivity (Ω·m)</text>`;
+  const step = D > 8 ? 2 : D > 4 ? 1 : 0.5;
+  for (let z = 0; z <= D + 1e-6; z += step) {
+    s += `<line x1="${gx0}" x2="${gx1}" y1="${y(z)}" y2="${y(z)}" stroke="#eef0f3"/><text x="${cx0 - 4}" y="${y(z) + 3}" text-anchor="end">${+z.toFixed(1)}</text>`;
+  }
+  [1, 2, 3, 4].forEach(lr => s += `<line x1="${gx(lr)}" x2="${gx(lr)}" y1="${t0}" y2="${b0}" stroke="#e6e9ee"/><text x="${gx(lr)}" y="${Ht - 6}" text-anchor="middle">${lr === 4 ? "10k" : 10 ** lr}</text>`);
+  s += `<text x="4" y="${Ht - 6}">m</text>`;
+  for (const l of h.layers) {
+    if (l.top >= D) break;
+    s += `<rect x="${cx0}" y="${y(l.top)}" width="${cx1 - cx0}" height="${Math.max(0.5, y(Math.min(l.bottom, D)) - y(l.top))}" fill="${layerColor(l)}"><title>${l.top}–${l.bottom} m · ${l.code ? l.code + " · " : ""}${l.desc}</title></rect>`;
+  }
+  // predicted column and curve from the volume
+  if (h.ert.length) {
+    for (const [z, lr] of h.ert) {
+      if (z > D) break;
+      const q = lutAt(lr, z);
+      s += `<rect x="${px0}" y="${y(Math.max(0, z - 0.125))}" width="${px1 - px0}" height="${y(Math.min(D, z + 0.125)) - y(Math.max(0, z - 0.125))}" fill="${cols[q.c]}" fill-opacity="${q.c === NC() ? 1 : 0.35 + 0.65 * q.conf}"/>`;
+    }
+    const pts = h.ert.filter(e => e[0] <= D).map(([z, lr]) => `${gx(lr).toFixed(1)},${y(z).toFixed(1)}`).join(" ");
+    s += `<polyline points="${pts}" fill="none" stroke="#1d2733" stroke-width="2" stroke-linejoin="round"/>`;
+  } else {
+    s += `<text x="${(px0 + gx1) / 2}" y="${(t0 + b0) / 2}" text-anchor="middle">outside the interpolated volume</text>`;
+  }
+  s += `<line x1="${cx0 - 2}" x2="${gx1}" y1="${y(h.depth)}" y2="${y(h.depth)}" stroke="#1d2733" stroke-dasharray="3 3" stroke-width="1"/></svg>`;
+  const src = h.source === "survey" ? `Drilling survey ${h.date ? h.date.slice(0, 4) : ""} · probe` : `Field course · hand auger, Profile ${h.profile} at ${h.along} m`;
+  info.style.display = "block";
+  info.innerHTML = `<b>Borehole ${h.id}</b><div class="meta">${src}<br>Depth ${h.depth} m · ${h.nearest.offset} m from Profile ${h.nearest.profile} (at ${Math.round(h.nearest.along)} m)</div>` +
+    s + `<p class="note">Left: log. Middle: predicted from ERT (faded = less sure). Dashed: bottom.</p>` +
+    (h.note ? `<p class="note">${h.note}.</p>` : "");
+  $("selname").textContent = "· " + h.id;
+}
+
+/* ───────────── Depth slice: horizontal map of the volume at one depth ───────────── */
+function buildSlice() {
+  S.slice = null;
+  const v = S.data.volume; if (!v || !S.volBuf) return;
+  const cv = document.createElement("canvas"); cv.width = v.nx; cv.height = v.ny;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.flipY = false; tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  // unit square in volume coordinates (x = s, z = t), widened by half a voxel so pixels sit on the voxel centres
+  const ex = 0.5 / (v.nx - 1), ez = 0.5 / (v.ny - 1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute([-ex, 0, -ez, 1 + ex, 0, -ez, -ex, 0, 1 + ez, 1 + ex, 0, 1 + ez], 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2));
+  g.setIndex([0, 2, 1, 1, 2, 3]);
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide }));
+  mesh.matrixAutoUpdate = false; mesh.renderOrder = 2.5;   // after the satellite veil, so the map stays readable
+  S.slice = { mesh, cv, tex, vals: new Float32Array(v.nx * v.ny), depth: 0 };
+  world.add(mesh);
+  $("sdep").max = Math.floor(v.depth * 10) / 10;
+  if (+$("sdep").value > v.depth) $("sdep").value = Math.min(2, v.depth);
+  paintSlice();
+}
+function placeSlice() {
+  if (!S.slice || !S.vol) return;
+  const f = S.slice.depth / S.data.volume.depth;
+  S.slice.mesh.matrix.copy(S.vol.matrix).multiply(new THREE.Matrix4().makeTranslation(0, f, 0));
+  S.slice.mesh.matrixWorldNeedsUpdate = true;
+}
+function paintSlice() {
+  const sl = S.slice; if (!sl) return;
+  const on = $("slice").checked;
+  sl.mesh.visible = on; $("sdepo").textContent = (+$("sdep").value).toFixed(1) + " m";
+  if (S.ruler) { S.ruler.mark.visible = on; S.ruler.mark.position.y = -(+$("sdep").value); }
+  if (!on) return;
+  const v = S.data.volume, buf = S.volBuf, d = +$("sdep").value;
+  sl.depth = d; placeSlice();
+  const kf = Math.min(v.nz - 1, d / v.dz), k0 = Math.floor(kf), k1 = Math.min(k0 + 1, v.nz - 1), t = kf - k0;
+  const mat = isMat(), mcols = S.litho ? matColors() : null, B = S.data.legend.bounds, thr = S.minConf;
+  const ctx = sl.cv.getContext("2d"), img = ctx.createImageData(v.nx, v.ny);
+  for (let j = 0; j < v.ny; j++) for (let i = 0; i < v.nx; i++) {
+    const p = j * v.nx + i, a = ((k0 * v.ny + j) * v.nx + i) * 2, b = ((k1 * v.ny + j) * v.nx + i) * 2;
+    const va = buf[a + 1] > 127, vb = buf[b + 1] > 127;
+    let x = NaN;
+    if (va && vb) x = buf[a] * (1 - t) + buf[b] * t; else if (va && t < 0.5) x = buf[a]; else if (vb && t >= 0.5) x = buf[b];
+    if (isNaN(x)) { sl.vals[p] = NaN; continue; }
+    const lr = v.vlo + (v.vhi - v.vlo) * x / 255;
+    sl.vals[p] = lr;
+    let c;
+    if (mat) {
+      const q = lutAt(lr, d);
+      if (!S.matOn[q.c] || (q.c < NC() && q.conf < thr)) continue;
+      c = mcols[q.c];
+    } else {
+      const r = 10 ** lr; let k = 0;
+      for (let n = 1; n < legendColors.length; n++) if (r >= B[n]) k = n;
+      c = legendColors[k];
+    }
+    const o = p * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 235;
+  }
+  ctx.putImageData(img, 0, 0); sl.tex.needsUpdate = true;
+}
+function sliceHit() {
+  const sl = S.slice; if (!sl || !sl.mesh.visible) return null;
+  const h = ray.intersectObject(sl.mesh, false)[0]; if (!h) return null;
+  const v = S.data.volume;
+  const i = Math.min(v.nx - 1, Math.floor(h.uv.x * v.nx)), j = Math.min(v.ny - 1, Math.floor(h.uv.y * v.ny));
+  const lr = sl.vals[j * v.nx + i];
+  if (isNaN(lr)) return null;
+  const q = S.litho ? lutAt(lr, sl.depth) : null;
+  if (isMat() && (!S.matOn[q.c] || (q.c < NC() && q.conf < S.minConf))) return null;
+  return { slice: true, distance: h.distance, logr: lr, depth: sl.depth, cls: q ? q.c : 255 };
+}
+$("slice").onchange = paintSlice;
+$("sdep").oninput = paintSlice;
+
+/* ───────────── Depth scale: vertical ruler just past the end of the first profile ───────────── */
+function buildRuler(toScene) {
+  if (S.ruler) S.ruler.labels.forEach(l => l.el.remove());
+  S.ruler = null;
+  if (!S.sections.length) return;
+  const p = S.sections[0].userData.p;
+  const D = Math.max(...S.sections.map(m => -m.userData.p.zmin));
+  const step = D > 20 ? 5 : 2, Dmax = Math.ceil(D / step) * step;
+  const a = toScene(...pointAt(p.path, p.xmax + 5)), b = toScene(...pointAt(p.path, p.xmax));
+  const dir = b.clone().sub(a).setY(0).normalize();
+  const v = [a.x, 0, a.z, a.x, -Dmax, a.z], labels = [];
+  for (let z = 0; z <= Dmax + 1e-6; z += 1) {
+    const major = Math.abs(z / step - Math.round(z / step)) < 1e-6, len = major ? 2 : 1;
+    v.push(a.x, -z, a.z, a.x + dir.x * len, -z, a.z + dir.z * len);
+    if (major) {
+      const el = document.createElement("div"); el.className = "dtag"; el.textContent = z === 0 ? "0 m" : `${z} m`;
+      stage.appendChild(el); labels.push({ el, z });
+    }
+  }
+  const g = new THREE.Group();
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(v, 3)),
+    new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true })));
+  g.children[0].renderOrder = 4;
+  // slice marker on the ruler (moved by paintSlice)
+  const mk = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(
+    [a.x - dir.x * 1.5, 0, a.z - dir.z * 1.5, a.x + dir.x * 5, 0, a.z + dir.z * 5], 3)),
+    new THREE.LineBasicMaterial({ color: 0xffe14d, depthTest: false, transparent: true }));
+  mk.renderOrder = 5; mk.visible = false; g.add(mk);
+  // label anchor: a little to the outside of the ruler
+  S.ruler = { group: g, labels, mark: mk, x: a.x - dir.x * 0.5, zz: a.z - dir.z * 0.5 };
+  world.add(g);
+  applyRuler();
+}
+function applyRuler() {
+  if (!S.ruler) return;
+  const on = $("ruler").checked;
+  S.ruler.group.visible = on; S.ruler.group.scale.y = S.ve;
+  S.ruler.labels.forEach(l => l.el.style.display = on ? "" : "none");
+}
+$("ruler").onchange = applyRuler;
+
 /* ───────────── UI ───────────── */
 function buildLegend(l) {
+  $("legendtitle").textContent = "Resistivity (Ω·m)";
   const el = $("legend"); el.innerHTML = "";
   const rows = [];
   for (let i = l.colors.length - 1; i >= 0; i--) {
@@ -513,7 +944,7 @@ function buildTags() {
 
 function select(m) {
   S.selected = m;
-  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", m && +c.dataset.id === m.userData.p.id));
+  document.querySelectorAll("#chips .chip").forEach(c => c.classList.toggle("on", !!m && +c.dataset.id === m.userData.p.id));
   S.tags.forEach(t => t.el.classList.toggle("on", t.m === m));
   const info = $("info");
   if (!m) { info.style.display = "none"; $("selname").textContent = ""; applyOpacity(); return; }
@@ -528,7 +959,12 @@ function select(m) {
 }
 $("lightbox").onclick = () => { $("lightbox").style.display = "none"; };
 
-function applyVE() { world.children.forEach(c => { if (c.userData && c.userData.p) c.scale.y = S.ve; }); updateVolMatrix(); }
+function applyVE() {
+  world.children.forEach(c => { if (c.userData && c.userData.p) c.scale.y = S.ve; });
+  if (S.holes) S.holes.scale.y = S.ve;
+  applyRuler();
+  updateVolMatrix();
+}
 function applyOpacity() {
   const op = +$("op").value, focus = $("focus").checked;
   S.sections.forEach(m => {
@@ -570,26 +1006,50 @@ function hit(e) {
   const r = renderer.domElement.getBoundingClientRect();
   mouse.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(mouse, camera);
+  if (S.holes && S.holes.visible) {
+    const hh = ray.intersectObjects(S.holeMeshes, false)[0];
+    if (hh) return { hole: hh.object.userData.hole, depth: Math.max(0, -hh.point.y / S.ve) };
+  }
+  const sh = sliceHit();
   const hits = ray.intersectObjects(S.sections.filter(m => m.visible), false);
   for (const h of hits) {                           // first hit that lands on painted (non-transparent) pixels
+    if (sh && sh.distance < h.distance) return sh;
     const { p, pix } = h.object.userData;
     const px = Math.min(pix.width - 1, Math.floor(h.uv.x * pix.width));
     const py = Math.min(pix.height - 1, Math.floor((1 - h.uv.y) * pix.height));
     const o = (py * pix.width + px) * 4;
     if (pix.data[o + 3] < 10) continue;
+    const ud = h.object.userData, cls = ud.matCls ? ud.matCls[py * pix.width + px] : 255;
+    if (isMat() && (cls === 255 || !S.matOn[cls] || (cls < NC() && ud.matConf[py * pix.width + px] < S.minConf * 255))) continue;
     const rgb = [pix.data[o], pix.data[o + 1], pix.data[o + 2]];
     let band = legendColors.findIndex(c => c[0] === rgb[0] && c[1] === rgb[1] && c[2] === rgb[2]);
-    return { mesh: h.object, p, band, dist: p.xmin + h.uv.x * (p.xmax - p.xmin), depth: -p.zmin * (1 - h.uv.y) };
+    return { mesh: h.object, p, band, cls, dist: p.xmin + h.uv.x * (p.xmax - p.xmin), depth: -p.zmin * (1 - h.uv.y) };
   }
-  return null;
+  return sh;
 }
 renderer.domElement.addEventListener("pointermove", e => {
   const h = hit(e);
   if (!h) { tip.style.display = "none"; renderer.domElement.style.cursor = ""; return; }
-  const l = S.data.legend, b = h.band;
-  const range = b < 0 ? "" : b === 0 ? `< ${l.bounds[1]}` : b === l.colors.length - 1 ? `> ${l.bounds[b]}` : `${l.bounds[b]} – ${l.bounds[b + 1]}`;
-  tip.innerHTML = `<b>${h.p.name}</b> · ${h.dist.toFixed(0)} m along line · ${h.depth.toFixed(1)} m deep` +
-    (b >= 0 ? `<br><i style="background:${l.colors[b]}"></i>${range} Ω·m` : "");
+  if (h.slice) {
+    const r = 10 ** h.logr, B = S.data.legend.bounds; let k = 0;
+    for (let n = 1; n < legendColors.length; n++) if (r >= B[n]) k = n;
+    const mc = h.cls !== 255 ? allClasses()[h.cls] : null;
+    tip.innerHTML = `<b>Slice at ${h.depth.toFixed(1)} m</b> (interpolated)<br><i style="background:${S.data.legend.colors[k]}"></i>${fmtR(r)} Ω·m` +
+      (mc ? `<br><i style="background:${mc.color}"></i>${mc.name}${isMat() ? "" : " (predicted)"}` : "");
+  } else if (h.hole) {
+    const H = h.hole, z = Math.min(h.depth, H.depth - 1e-3), ly = layerAt(H, z), lr = ertAt(H, z), C = allClasses();
+    const obs = C[classIdx(ly.group)], pred = lr != null ? C[lutAt(lr, z).c] : null;
+    tip.innerHTML = `<b>Borehole ${H.id}</b> · ${H.source === "survey" ? "survey" : "course"} · ${H.depth} m deep · click for the log` +
+      `<br>${z.toFixed(1)} m: <i style="background:${layerColor(ly)}"></i>${ly.code ? ly.code + " " : ""}${ly.desc}` +
+      (lr != null ? `<br>ERT here: ${fmtR(10 ** lr)} Ω·m → <i style="background:${pred.color}"></i>${pred.name}` : "<br>outside the interpolated volume");
+  } else {
+    const l = S.data.legend, b = h.band;
+    const range = b < 0 ? "" : b === 0 ? `< ${l.bounds[1]}` : b === l.colors.length - 1 ? `> ${l.bounds[b]}` : `${l.bounds[b]} – ${l.bounds[b + 1]}`;
+    const mc = S.litho && h.cls !== 255 ? allClasses()[h.cls] : null;
+    tip.innerHTML = `<b>${h.p.name}</b> · ${h.dist.toFixed(0)} m along line · ${h.depth.toFixed(1)} m deep` +
+      (b >= 0 ? `<br><i style="background:${l.colors[b]}"></i>${range} Ω·m` : "") +
+      (mc ? `<br><i style="background:${mc.color}"></i>${mc.name}${isMat() ? "" : " (predicted)"}` : "");
+  }
   const r = stage.getBoundingClientRect();
   tip.style.display = "block";
   tip.style.left = Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6) + "px";
@@ -601,7 +1061,7 @@ renderer.domElement.addEventListener("pointerdown", e => { downAt = [e.clientX, 
 renderer.domElement.addEventListener("pointerup", e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
   const h = hit(e);
-  select(h ? h.mesh : null);
+  if (h && h.hole) showHole(h.hole); else if (h && h.slice) return; else select(h ? h.mesh : null);
 });
 
 /* ───────────── Loop ───────────── */
@@ -617,6 +1077,13 @@ function frame() {
     t.el.style.visibility = vis ? "visible" : "hidden";
     t.el.style.left = (v3.x * 0.5 + 0.5) * w + "px";
     t.el.style.top = (-v3.y * 0.5 + 0.5) * h + "px";
+  });
+  if (S.ruler && $("ruler").checked) S.ruler.labels.forEach(l => {
+    v3.set(S.ruler.x, -l.z * S.ve, S.ruler.zz); v3.project(camera);
+    const vis = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
+    l.el.style.visibility = vis ? "visible" : "hidden";
+    l.el.style.left = (v3.x * 0.5 + 0.5) * w + "px";
+    l.el.style.top = (-v3.y * 0.5 + 0.5) * h + "px";
   });
   // compass: angle of north (-z) on screen
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
